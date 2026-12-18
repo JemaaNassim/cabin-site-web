@@ -1,6 +1,8 @@
-import { createContext, useContext } from "react";
+import { useContext } from "react";
 import styled from "styled-components";
 import PropTypes from "prop-types";
+import TableContext from "./tableContext";
+
 const StyledTable = styled.div`
   border: 2px solid var(--color-grey-300);
 
@@ -59,7 +61,6 @@ const Empty = styled.p`
   margin: 2.4rem;
 `;
 
-const TableContext = createContext();
 Table.propTypes = {
   columns: PropTypes.string.isRequired,
   children: PropTypes.node.isRequired,

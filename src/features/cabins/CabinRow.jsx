@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import CreateCabinForm from "./CreateCabinForm";
 import { useDeleteCabin } from "./useDeleteCabin";
 import { formatCurrency } from "../../utils/helpers";
-import { HiPencil, HiSquare2Stack, HiTrash } from "react-icons/hi2";
+import { HiPencil, HiSquare2Stack, HiTrash, HiPhoto } from "react-icons/hi2";
 import { useCreateCabin } from "./useCreateCabin";
 import Modal from "../../ui/Modal";
 import ConfirmDelete from "../../ui/ConfirmDelete";
@@ -49,6 +49,19 @@ const Discount = styled.div`
   color: var(--color-green-700);
 `;
 
+const ImageCountBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--color-grey-100);
+  color: var(--color-grey-600);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-family: "Sono";
+`;
+
 function CabinRow({ cabin }) {
   const { isDeleting, deleteCabin } = useDeleteCabin();
   const { isCreating, createCabin } = useCreateCabin();
@@ -60,8 +73,11 @@ function CabinRow({ cabin }) {
     regularPrice,
     discount,
     image,
+    images = [],
     description,
   } = cabin;
+
+  const imageCount = images.length;
 
   function handleDuplicate() {
     createCabin({
@@ -70,6 +86,7 @@ function CabinRow({ cabin }) {
       regularPrice,
       discount,
       image,
+      images,
       description,
     });
   }
@@ -85,7 +102,13 @@ function CabinRow({ cabin }) {
       ) : (
         <span>&mdash;</span>
       )}
-      <div>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        {imageCount > 1 && (
+          <ImageCountBadge>
+            <HiPhoto style={{ fontSize: "12px" }} />
+            {imageCount} photos
+          </ImageCountBadge>
+        )}
         <Modal>
           <Menus.Menu>
             <Menus.Toggle id={cabinId} />
@@ -133,6 +156,12 @@ CabinRow.propTypes = {
     regularPrice: PropTypes.number.isRequired,
     discount: PropTypes.number,
     image: PropTypes.string.isRequired,
+    images: PropTypes.arrayOf(PropTypes.shape({
+      id: PropTypes.number,
+      image_url: PropTypes.string,
+      display_order: PropTypes.number,
+      is_primary: PropTypes.bool,
+    })),
     description: PropTypes.string,
   }).isRequired,
 };

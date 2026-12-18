@@ -43,9 +43,14 @@ const Error = styled.span`
 `;
 
 function FormRow({ label, error, children }) {
+  // Une ligne peut contenir plusieurs enfants (ex : bloc photos) :
+  // on cherche le premier champ réellement identifié pour le <label htmlFor>.
+  const childArray = Array.isArray(children) ? children : [children];
+  const fieldId = childArray.find((child) => child?.props?.id)?.props?.id;
+
   return (
     <StyledFormRow>
-      {label && <Label htmlFor={children.props.id}>{label}</Label>}
+      {label && <Label htmlFor={fieldId}>{label}</Label>}
       {children}
       {error && <Error>{error}</Error>}
     </StyledFormRow>

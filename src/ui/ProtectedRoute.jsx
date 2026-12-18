@@ -3,7 +3,10 @@ import { useUser } from "../features/authentication/useUser";
 import Spinner from "./Spinner";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getAssuranceLevel } from "../services/apiMfa";
 import PropTypes from "prop-types";
+
 const FullPage = styled.div`
   height: 100vh;
   background-color: var(--color-grey-50);
@@ -15,25 +18,53 @@ const FullPage = styled.div`
 function ProtectedRoute({ children }) {
   const navigate = useNavigate();
 
-  const { isLoading, isAuthenticated } = useUser();
+  const { isLoading, isAuthenticated, isAdmin, user } = useUser();
+
+  const { data: assurance, isLoading: assuranceLoading } = useQuery({
+    queryKey: ["mfa-assurance", user?.id],
+    queryFn: getAssuranceLevel,
+    enabled: isAuthenticated,
+    staleTime: 0,
+  });
+
+  const mfaRequired =
+    assurance?.nextLevel === "aal2" && assurance?.currentLevel !== "aal2";
 
   useEffect(
     function () {
-      if (!isAuthenticated && !isLoading) navigate("/login");
+      if (isLoading) return;
+      if (!isAuthenticated || !isAdmin) {
+        navigate("/login");
+        return;
+      }
+      if (mfaRequired) navigate("/mfa");
     },
-    [isAuthenticated, isLoading, navigate]
+    [isAuthenticated, isAdmin, isLoading, mfaRequired, navigate]
   );
 
-  if (isLoading)
+  if (isLoading) {
     return (
       <FullPage>
         <Spinner />
       </FullPage>
     );
+  }
 
-  if (isAuthenticated) return children;
+  if (!isAuthenticated || !isAdmin) return null;
+
+  if (assuranceLoading || mfaRequired) {
+    return (
+      <FullPage>
+        <Spinner />
+      </FullPage>
+    );
+  }
+
+  return children;
 }
+
 ProtectedRoute.propTypes = {
   children: PropTypes.node.isRequired,
 };
+
 export default ProtectedRoute;

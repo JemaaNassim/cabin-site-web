@@ -7,9 +7,13 @@ import { useLogin } from "./useLogin";
 import SpinnerMini from "../../ui/SpinnerMini";
 import Logo from "../../ui/Logo";
 import Heading from "../../ui/Heading";
+import toast from "react-hot-toast";
+import { requestPasswordReset } from "../../services/apiAuth";
+
 function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isSendingReset, setIsSendingReset] = useState(false);
   const { login, isLoading } = useLogin();
 
   function handleSubmit(e) {
@@ -26,10 +30,26 @@ function LoginForm() {
     );
   }
 
+  async function handleForgotPassword() {
+    if (!email) {
+      toast.error("Saisissez d’abord votre adresse e-mail.");
+      return;
+    }
+    setIsSendingReset(true);
+    try {
+      await requestPasswordReset(email);
+      toast.success("Lien de réinitialisation envoyé par e-mail.");
+    } catch (error) {
+      toast.error(error.message || "Envoi impossible.");
+    } finally {
+      setIsSendingReset(false);
+    }
+  }
+
   return (
     <Form onSubmit={handleSubmit}>
       <Logo />
-      <Heading as="h4">LOGIN</Heading>
+      <Heading as="h4">ADMIN LOGIN</Heading>
       <FormRowVertical label="Email address">
         <Input
           type="email"
@@ -56,6 +76,18 @@ function LoginForm() {
           {!isLoading ? "Log in" : <SpinnerMini />}
         </Button>
       </FormRowVertical>
+      <Button
+        type="button"
+        size="small"
+        variation="secondary"
+        onClick={handleForgotPassword}
+        disabled={isSendingReset || isLoading}
+      >
+        {isSendingReset ? "Envoi…" : "Mot de passe oublié ?"}
+      </Button>
+      <p style={{ fontSize: "1.2rem", color: "var(--color-grey-500)", textAlign: "center" }}>
+        Accès réservé aux comptes administrateurs.
+      </p>
     </Form>
   );
 }

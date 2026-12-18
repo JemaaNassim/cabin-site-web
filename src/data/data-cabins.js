@@ -1,6 +1,11 @@
 import { supabaseUrl } from "../services/supabase";
 const imageUrl = `${supabaseUrl}/storage/v1/object/public/cabin-images/`;
 
+/**
+ * Cabines de démonstration (8 unités).
+ * Les capacités doivent rester synchronisées avec CABINS
+ * dans src/data/data-bookings.js.
+ */
 export const cabins = [
   {
     name: "SereniCabin",
@@ -9,66 +14,69 @@ export const cabins = [
     discount: 0,
     image: imageUrl + "cabin-001.jpg",
     description:
-      " A peaceful retreat offering comfort and tranquility in nature.",
+      "Un refuge paisible pour deux, niché au cœur de la nature. Lit king-size, terrasse privative et vue dégagée sur la forêt : l'endroit idéal pour une escapade à deux, loin du bruit.",
   },
   {
     name: "AquaLodge",
     maxCapacity: 10,
-    regularPrice: 800,
     discount: 75,
+    regularPrice: 800,
     image: imageUrl + "cabin-002.jpg",
     description:
-      "A stylish waterfront cabin, ideal for a peaceful and refreshing getaway.",
+      "Grande cabine en bord d'eau, pensée pour les familles et les groupes. Espace de vie ouvert, cuisine équipée et ponton privé pour profiter du coucher de soleil sur l'eau.",
   },
   {
     name: "ZenHaven",
     maxCapacity: 4,
-    regularPrice: 300,
     discount: 0,
+    regularPrice: 300,
     image: imageUrl + "cabin-003.jpg",
     description:
-      "A serene space designed for ultimate relaxation and rejuvenation.",
+      "Un cocon apaisant de 4 personnes, aux matières naturelles et à la lumière douce. Idéal pour se ressourcer : yoga sur la terrasse, bain nordique et silence garanti.",
   },
   {
     name: "NaturaPod",
     maxCapacity: 6,
-    regularPrice: 500,
     discount: 50,
+    regularPrice: 500,
     image: imageUrl + "cabin-004.jpg",
     description:
-      "A modern eco-friendly cabin blending seamlessly with the environment.",
+      "Cabine éco-responsable qui se fond dans le paysage. Isolation naturelle, énergie solaire et grandes baies vitrées pour admirer la nature sans la déranger.",
   },
   {
     name: "Horizon Hut",
     maxCapacity: 6,
-    regularPrice: 650,
     discount: 0,
+    regularPrice: 650,
     image: imageUrl + "cabin-005.jpg",
-    description: " A stylish wooden cabin with breathtaking panoramic views.",
+    description:
+      "Une cabine en bois avec une vue panoramique à 180°. Le salon s'ouvre entièrement sur la vallée : parfait pour un séjour entre amis ou en famille, été comme hiver.",
   },
   {
     name: "LumiLodge",
     maxCapacity: 6,
-    regularPrice: 800,
     discount: 100,
+    regularPrice: 800,
     image: imageUrl + "cabin-006.jpg",
     description:
-      "A bright and airy cabin with large windows to embrace natural light.",
+      "Lumineuse et aérée, cette cabine joue la carte des grandes fenêtres et des volumes ouverts. Six couchages confortables, cheminée centrale et mezzanine pour les enfants.",
   },
   {
     name: "SolHut",
     maxCapacity: 2,
-    regularPrice: 140,
     discount: 20,
+    regularPrice: 140,
     image: imageUrl + "cabin-007.jpg",
-    description: "A warm, sun-kissed cabin designed for cozy, intimate stays.",
+    description:
+      "Petite cabine chaleureuse baignée de soleil, parfaite pour une parenthèse intime. Coin lecture, lit douillet et terrasse plein sud pour les petits déjeuners au soleil.",
   },
   {
     name: "EdenLodge",
     maxCapacity: 10,
-    regularPrice: 1200,
     discount: 0,
+    regularPrice: 1200,
     image: imageUrl + "cabin-008.jpg",
-    description: "A luxurious yet cozy escape surrounded by lush greenery.",
+    description:
+      "Le lodge signature du domaine : 10 couchages, jardin privatif luxuriant, spa et service haut de gamme. Conçu pour les grandes occasions et les séjours d'exception.",
   },
 ];

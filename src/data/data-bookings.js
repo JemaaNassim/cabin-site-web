@@ -1,331 +1,272 @@
-import { add } from "date-fns";
+import { add, format, isWithinInterval, startOfDay } from "date-fns";
 
-function fromToday(numDays, withTime = false) {
-  const date = add(new Date(), { days: numDays });
-  if (!withTime) date.setUTCHours(0, 0, 0, 0);
-  return date.toISOString().slice(0, -1);
+/**
+ * Générateur de données de démonstration réalistes.
+ *
+ * Les dates sont calculées *relativement à aujourd'hui*, donc les données
+ * restent toujours pertinentes : historique sur ~14 mois (pour les
+ * graphiques et le modèle de prévision) + réservations futures sur ~5 mois.
+ *
+ * caractéristiques prises en compte :
+ *  - saisonnalité (été, vacances de Noël, printemps)
+ *  - week-ends plus demandés
+ *  - vacances scolaires françaises (zones approx.)
+ *  - durées de séjour variables (2 à 10 nuits)
+ *  - occupation réelle des cabines (jamais 2 réservations en même temps)
+ *  - date de création de la réservation cohérente (créée avant le séjour)
+ *
+ * Le générateur est déterministe (seed fixe) : les mêmes données sont
+ * produites à chaque chargement de l'application.
+ */
+
+// ---------------------------------------------------------------------------
+// Aléatoire déterministe (mulberry32) — même données à chaque rechargement
+// ---------------------------------------------------------------------------
+function mulberry32(seed) {
+  let a = seed;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-export const bookings = [
-  {
-    created_at: fromToday(-20, true),
-    startDate: fromToday(0),
-    endDate: fromToday(7),
-    cabinId: 1,
-    guestId: 2,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations:
-      "I have a gluten allergy and would like to request a gluten-free breakfast.",
-    isPaid: false,
-    numGuests: 1,
-  },
-  {
-    created_at: fromToday(-33, true),
-    startDate: fromToday(-23),
-    endDate: fromToday(-13),
-    cabinId: 1,
-    guestId: 3,
-    hasBreakfast: true,
-    hasBabySitter: true,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 2,
-  },
-  {
-    created_at: fromToday(-27, true),
-    startDate: fromToday(12),
-    endDate: fromToday(18),
-    cabinId: 1,
-    guestId: 4,
-    hasBreakfast: false,
-    hasBabySitter: false,
-    hasTransportVip: false,
-    observations: "",
-    isPaid: false,
-    numGuests: 2,
-  },
+const rand = mulberry32(20261211);
 
-  {
-    created_at: fromToday(-45, true),
-    startDate: fromToday(-45),
-    endDate: fromToday(-29),
-    cabinId: 2,
-    guestId: 5,
-    hasBreakfast: false,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 2,
-  },
-  {
-    created_at: fromToday(-2, true),
-    startDate: fromToday(15),
-    endDate: fromToday(18),
-    cabinId: 2,
-    guestId: 6,
-    hasBreakfast: true,
-    hasBabySitter: true,
-    hasTransportVip: false,
-    observations: "",
-    isPaid: true,
-    numGuests: 2,
-  },
-  {
-    created_at: fromToday(-5, true),
-    startDate: fromToday(33),
-    endDate: fromToday(48),
-    cabinId: 2,
-    guestId: 7,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: false,
-    observations: "",
-    isPaid: false,
-    numGuests: 2,
-  },
+const randInt = (min, max) => Math.floor(rand() * (max - min + 1)) + min;
+const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+const chance = (p) => rand() < p;
 
-  {
-    created_at: fromToday(-65, true),
-    startDate: fromToday(-25),
-    endDate: fromToday(-20),
-    cabinId: 3,
-    guestId: 8,
-    hasBreakfast: false,
-    hasBabySitter: true,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 4,
-  },
-  {
-    created_at: fromToday(-2, true),
-    startDate: fromToday(-2),
-    endDate: fromToday(0),
-    cabinId: 3,
-    guestId: 9,
-    hasBreakfast: false,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "We will be bringing our small dog with us",
-    isPaid: true,
-    numGuests: 3,
-  },
-  {
-    created_at: fromToday(-14, true),
-    startDate: fromToday(-14),
-    endDate: fromToday(-11),
-    cabinId: 3,
-    guestId: 10,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 4,
-  },
+// ---------------------------------------------------------------------------
+// Dates
+// ---------------------------------------------------------------------------
+const TODAY = startOfDay(new Date());
 
-  {
-    created_at: fromToday(-30, true),
-    startDate: fromToday(-4),
-    endDate: fromToday(8),
-    cabinId: 4,
-    guestId: 11,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 4,
-  },
-  {
-    created_at: fromToday(-1, true),
-    startDate: fromToday(12),
-    endDate: fromToday(17),
-    cabinId: 4,
-    guestId: 12,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: false,
-    numGuests: 4,
-  },
-  {
-    created_at: fromToday(-3, true),
-    startDate: fromToday(18),
-    endDate: fromToday(19),
-    cabinId: 4,
-    guestId: 13,
-    hasBreakfast: false,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 1,
-  },
+const daysAgo = (n) => add(TODAY, { days: n });
 
-  {
-    created_at: fromToday(0, true),
-    startDate: fromToday(14),
-    endDate: fromToday(21),
-    cabinId: 5,
-    guestId: 14,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: false,
-    numGuests: 5,
-  },
-  {
-    created_at: fromToday(-6, true),
-    startDate: fromToday(-6),
-    endDate: fromToday(-4),
-    cabinId: 5,
-    guestId: 15,
-    hasBreakfast: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 4,
-  },
-  {
-    created_at: fromToday(-4, true),
-    startDate: fromToday(-4),
-    endDate: fromToday(-1),
-    cabinId: 5,
-    guestId: 16,
-    hasBreakfast: false,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 6,
-  },
+// `YYYY-MM-DDTHH:mm:ss.000` en heure locale (format attendu par Supabase)
+const toLocalISO = (date, withTime = false) => {
+  const base = format(date, "yyyy-MM-dd");
+  if (!withTime) return `${base}T00:00:00.000`;
+  return `${base}T${format(date, "HH")}:${format(date, "mm")}:00.000`;
+};
 
-  {
-    created_at: fromToday(-3, true),
-    startDate: fromToday(0),
-    endDate: fromToday(11),
-    cabinId: 6,
-    guestId: 17,
-    hasBreakfast: false,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations:
-      "We will be checking in late, around midnight. Hope that's okay :)",
-    isPaid: true,
-    numGuests: 6,
-  },
-  {
-    created_at: fromToday(-16, true),
-    startDate: fromToday(-16),
-    endDate: fromToday(-9),
-    cabinId: 6,
-    guestId: 18,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "I will need a rollaway bed for one of the guests",
-    isPaid: true,
-    numGuests: 4,
-  },
-  {
-    created_at: fromToday(-18, true),
-    startDate: fromToday(-4),
-    endDate: fromToday(-1),
-    cabinId: 6,
-    guestId: 19,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 6,
-  },
-
-  {
-    created_at: fromToday(-2, true),
-    startDate: fromToday(17),
-    endDate: fromToday(23),
-    cabinId: 7,
-    guestId: 20,
-    hasBreakfast: false,
-    hasBabySitter: false,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: false,
-    numGuests: 8,
-  },
-  {
-    created_at: fromToday(-7, true),
-    startDate: fromToday(40),
-    endDate: fromToday(50),
-    cabinId: 7,
-    guestId: 21,
-    hasBreakfast: false,
-    hasBabySitter: false,
-    hasTransportVip: false,
-    observations: "",
-    isPaid: true,
-    numGuests: 7,
-  },
-  {
-    created_at: fromToday(-55, true),
-    startDate: fromToday(32),
-    endDate: fromToday(37),
-    cabinId: 7,
-    guestId: 22,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: false,
-    observations: "",
-    isPaid: true,
-    numGuests: 6,
-  },
-
-  {
-    created_at: fromToday(-8, true),
-    startDate: fromToday(-5),
-    endDate: fromToday(0),
-    cabinId: 8,
-    guestId: 1,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: false,
-    observations:
-      "My wife has a gluten allergy so I would like to request a gluten-free breakfast if possible",
-    isPaid: true,
-    numGuests: 9,
-  },
-  {
-    created_at: fromToday(0, true),
-    startDate: fromToday(0),
-    endDate: fromToday(5),
-    cabinId: 8,
-    guestId: 23,
-    hasBreakfast: true,
-    hasBabySitter: false,
-    hasTransportVip: false,
-    observations:
-      "I am celebrating my anniversary, can you arrange for any special amenities or decorations?",
-    isPaid: true,
-    numGuests: 10,
-  },
-  {
-    created_at: fromToday(-10, true),
-    startDate: fromToday(10),
-    endDate: fromToday(13),
-    cabinId: 8,
-    guestId: 24,
-    hasBreakfast: false,
-    hasBabySitter: true,
-    hasTransportVip: true,
-    observations: "",
-    isPaid: true,
-    numGuests: 7,
-  },
+// ---------------------------------------------------------------------------
+// Contexte : cabines et invités disponibles (doivent correspondre aux seeds)
+// ---------------------------------------------------------------------------
+const CABINS = [
+  { id: 1, maxCapacity: 2 },
+  { id: 2, maxCapacity: 10 },
+  { id: 3, maxCapacity: 4 },
+  { id: 4, maxCapacity: 6 },
+  { id: 5, maxCapacity: 6 },
+  { id: 6, maxCapacity: 6 },
+  { id: 7, maxCapacity: 2 },
+  { id: 8, maxCapacity: 10 },
 ];
+
+const NUM_GUESTS = 36;
+// Chaque invité garde une "cabine préférée" -> réservations cohérentes
+const GUEST_PREFERENCE = Array.from({ length: NUM_GUESTS }, () => pick(CABINS).id);
+
+// ---------------------------------------------------------------------------
+// Saisonnalité
+// ---------------------------------------------------------------------------
+// Probabilité qu'une cabine libre soit réservée un jour donné (0-1)
+function demandFor(date) {
+  const month = date.getMonth(); // 0 = janvier
+  const weekday = date.getDay(); // 0 = dimanche
+
+  let p = 0.16;
+
+  // Haute saison (juillet / août)
+  if (month === 6 || month === 7) p += 0.34;
+  // Épaules (juin, septembre, mai)
+  else if (month === 5 || month === 8) p += 0.22;
+  else if (month === 4) p += 0.12;
+  // Fêtes de fin d'année
+  else if (month === 11) p += 0.18;
+  // Vacances de printemps / hiver
+  else if (month === 3) p += 0.14;
+  else if (month === 1) p += 0.06;
+
+  // Week-ends (départ vendredi / samedi)
+  if (weekday === 5 || weekday === 6) p += 0.14;
+  if (weekday === 4) p += 0.06;
+  // Dimanche et lundi plus calmes
+  if (weekday === 0 || weekday === 1) p -= 0.05;
+
+  return Math.min(Math.max(p, 0.05), 0.9);
+}
+
+// Vacances scolaires françaises (approximation, zones confondues)
+function isSchoolHoliday(date) {
+  const year = date.getFullYear();
+  const ranges = [
+    // Hiver
+    { start: new Date(year, 1, 8), end: new Date(year, 1, 24) },
+    // Printemps
+    { start: new Date(year, 3, 6), end: new Date(year, 3, 22) },
+    // Été
+    { start: new Date(year, 6, 6), end: new Date(year, 7, 24) },
+    // Toussaint
+    { start: new Date(year, 9, 19), end: new Date(year, 10, 3) },
+    // Noël
+    { start: new Date(year, 11, 19), end: new Date(year + 1, 0, 5) },
+  ];
+  return ranges.some(({ start, end }) =>
+    isWithinInterval(date, { start, end })
+  );
+}
+
+// Durée de séjour selon la saison
+function stayLength(date) {
+  const month = date.getMonth();
+  const isHighSeason = month === 6 || month === 7;
+  const isWeekend = [4, 5, 6].includes(date.getDay());
+
+  if (isHighSeason) return randInt(4, 10);
+  if (isWeekend) return chance(0.7) ? randInt(2, 4) : randInt(3, 7);
+  return chance(0.6) ? randInt(2, 5) : randInt(5, 9);
+}
+
+// ---------------------------------------------------------------------------
+// Observations réalistes (français / anglais, comme une vraie clientèle)
+// ---------------------------------------------------------------------------
+const OBSERVATIONS = [
+  "",
+  "",
+  "",
+  "",
+  "Nous arriverons tard, vers minuit si possible.",
+  "Mon épouse est allergique au gluten, petit-déjeuner sans gluten svp.",
+  "Nous venons fêter notre anniversaire de mariage 🎉",
+  "Nous voyageons avec notre petit chien, est-ce possible ?",
+  "Un lit d'appoint serait nécessaire pour un des invités.",
+  "Arrivée prévue vers 18h, merci de laisser la clé au coffre.",
+  "We would love a cabin with the best view if available.",
+  "Demande de lit bébé pour notre fille de 8 mois.",
+  "Nous serons 2 voitures, y a-t-il un parking ?",
+];
+
+// ---------------------------------------------------------------------------
+// Génération des réservations
+// ---------------------------------------------------------------------------
+function generateBookings() {
+  const result = [];
+
+  // Fenêtre : 14 mois d'historique -> 5 mois de réservations à venir
+  const rangeStart = daysAgo(-420);
+  const rangeEnd = daysAgo(150);
+
+  // Occupation : cabinId -> Set de jours déjà pris (timestamp de minuit)
+  const cabinBusy = new Map(CABINS.map((c) => [c.id, new Set()]));
+  // Occupation des invités (évite qu'un invité soit à 2 endroits à la fois)
+  const guestBusy = new Map();
+  for (let i = 1; i <= NUM_GUESTS; i++) guestBusy.set(i, new Set());
+
+  const dayKey = (d) => startOfDay(d).getTime();
+
+  const totalDays = Math.round((rangeEnd - rangeStart) / 86400000);
+
+  for (let offset = 0; offset < totalDays; offset++) {
+    const date = add(rangeStart, { days: offset });
+
+    for (const cabin of CABINS) {
+      const key = dayKey(date);
+      const busy = cabinBusy.get(cabin.id);
+      if (busy.has(key)) continue;
+
+      // Légère variation par cabine (les plus chères se vendent un peu moins)
+      const cabinFactor = cabin.id === 8 || cabin.id === 6 ? 0.85 : 1;
+
+      let probability = demandFor(date) * cabinFactor;
+      if (isSchoolHoliday(date)) probability += 0.08;
+
+      if (!chance(probability)) continue;
+
+      // --- Séjour ---------------------------------------------------------
+      const nights = stayLength(date);
+      const startDate = date;
+      const endDate = add(date, { days: nights });
+
+      // Vérifie que toute la période est libre pour la cabine
+      let free = true;
+      for (let n = 0; n < nights; n++) {
+        if (busy.has(dayKey(add(startDate, { days: n })))) {
+          free = false;
+          break;
+        }
+      }
+      if (!free) continue;
+
+      // --- Invité ---------------------------------------------------------
+      const candidateGuests = [];
+      for (let g = 1; g <= NUM_GUESTS; g++) {
+        const guestDays = guestBusy.get(g);
+        let available = true;
+        for (let n = 0; n < nights; n++) {
+          if (guestDays.has(dayKey(add(startDate, { days: n })))) {
+            available = false;
+            break;
+          }
+        }
+        if (available) candidateGuests.push(g);
+      }
+      if (!candidateGuests.length) continue;
+
+      // Favorise les invités ayant cette cabine en préférence
+      const preferred = candidateGuests.filter(
+        (g) => GUEST_PREFERENCE[g - 1] === cabin.id
+      );
+      const guestId =
+        preferred.length && chance(0.55) ? pick(preferred) : pick(candidateGuests);
+
+      // --- Occupation ------------------------------------------------------
+      for (let n = 0; n < nights; n++) {
+        busy.add(dayKey(add(startDate, { days: n })));
+        guestBusy.get(guestId).add(dayKey(add(startDate, { days: n })));
+      }
+
+      // --- Détails ---------------------------------------------------------
+      const numGuests = randInt(1, cabin.maxCapacity);
+      const hasBreakfast = chance(0.55);
+      const hasBabySitter = chance(0.12) && numGuests <= 6;
+      const hasTransportVip = chance(0.45);
+
+      // La réservation est créée entre 2 et 120 jours avant l'arrivée,
+      // jamais dans le futur, avec une heure de journée réaliste.
+      const leadDays = Math.min(randInt(2, 120), Math.max(2, offset + 1));
+      const createdAt = add(startDate, {
+        days: -leadDays,
+        hours: randInt(0, 22),
+        minutes: randInt(0, 59),
+      });
+
+      const isPastStay = endDate < TODAY;
+
+      result.push({
+        created_at: toLocalISO(createdAt, true),
+        startDate: toLocalISO(startDate),
+        endDate: toLocalISO(endDate),
+        cabinId: cabin.id,
+        guestId,
+        hasBreakfast,
+        hasBabySitter,
+        hasTransportVip,
+        observations: pick(OBSERVATIONS),
+        isPaid: isPastStay ? true : chance(0.65),
+        numGuests,
+      });
+    }
+  }
+
+  // Tri chronologique -> plus lisible dans le tableau de bord
+  return result.sort(
+    (a, b) => new Date(a.startDate) - new Date(b.startDate)
+  );
+}
+
+export const bookings = generateBookings();
